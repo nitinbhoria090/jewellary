@@ -1,0 +1,52 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import authRoutes from './routes/auth.routes.js';
+import productRoutes from './routes/product.routes.js';
+import categoryRoutes from './routes/category.routes.js';
+import enquiryRoutes from './routes/enquiry.routes.js';
+import settingsRoutes from './routes/settings.routes.js';
+import { connectDatabase } from './config/db.js';
+import { errorHandler, notFound } from './middleware/error.js';
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false
+}));
+app.use(cors({
+  origin(origin, callback) {
+    const allowed = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(value => value.trim());
+    if (!origin || allowed.includes(origin)) return callback(null, true);
+    callback(new Error('Origin is not allowed'));
+  },
+  credentials: true
+}));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true }));
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/enquiries', enquiryRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use(notFound);
+app.use(errorHandler);
+
+export { app };
+
+if (process.argv[1]?.endsWith('server.js')) {
+  connectDatabase().then(() => app.listen(process.env.PORT || 5000, () => {
+    console.log(`Royal Jewellers API running on port ${process.env.PORT || 5000}`);
+  })).catch(err => {
+    console.error('Database connection failed:', err.message);
+    process.exit(1);
+  });
+}
