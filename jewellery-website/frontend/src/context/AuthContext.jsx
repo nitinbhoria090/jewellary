@@ -13,10 +13,13 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
-    setAdmin(res.data.admin);
+    const { admin, token } = res.data;
+    localStorage.setItem('token', token);
+    setAdmin(admin);
   };
   const logout = async () => {
-    await api.post('/auth/logout');
+    try { await api.post('/auth/logout'); } catch {}
+    localStorage.removeItem('token');
     setAdmin(null);
   };
 

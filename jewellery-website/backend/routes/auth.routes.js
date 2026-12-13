@@ -24,7 +24,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
       maxAge: 8 * 60 * 60 * 1000
     });
-    res.json({ admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role } });
+    res.json({ admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role }, token });
   } catch (err) { next(err.status ? err : err); }
 });
 
