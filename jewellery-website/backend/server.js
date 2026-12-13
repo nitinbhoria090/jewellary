@@ -4,6 +4,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import bcrypt from 'bcryptjs';
+import Admin from './models/Admin.js';
 import authRoutes from './routes/auth.routes.js';
 import productRoutes from './routes/product.routes.js';
 import categoryRoutes from './routes/category.routes.js';
@@ -13,6 +15,23 @@ import { connectDatabase } from './config/db.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
 const app = express();
+
+async function ensureAdmin() {
+  try {
+    const existing = await Admin.findOne();
+    if (!existing) {
+      await Admin.create({
+        name: process.env.SEED_ADMIN_NAME || 'Royal Jewellers Admin',
+        email: (process.env.SEED_ADMIN_EMAIL || 'admin@royaljewellers.test').toLowerCase(),
+        passwordHash: await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'ChangeMe123!', 12),
+        role: 'superadmin'
+      });
+      console.log('Default admin created:', process.env.SEED_ADMIN_EMAIL || 'admin@royaljewellers.test');
+    }
+  } catch (err) {
+    console.error('Auto-admin creation failed:', err.message);
+  }
+}
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(helmet({
@@ -43,9 +62,12 @@ app.use(errorHandler);
 export { app };
 
 if (process.argv[1]?.endsWith('server.js')) {
-  connectDatabase().then(() => app.listen(process.env.PORT || 5000, () => {
-    console.log(`Royal Jewellers API running on port ${process.env.PORT || 5000}`);
-  })).catch(err => {
+  connectDatabase().then(async () => {
+    await ensureAdmin();
+    app.listen(process.env.PORT || 5000, () => {
+      console.log(`Royal Jewellers API running on port ${process.env.PORT || 5000}`);
+    });
+  }).catch(err => {
     console.error('Database connection failed:', err.message);
     process.exit(1);
   });
