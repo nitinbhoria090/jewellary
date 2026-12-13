@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import Admin from './models/Admin.js';
+import Category from './models/Category.js';
 import authRoutes from './routes/auth.routes.js';
 import productRoutes from './routes/product.routes.js';
 import categoryRoutes from './routes/category.routes.js';
@@ -30,6 +31,26 @@ async function ensureAdmin() {
     }
   } catch (err) {
     console.error('Auto-admin creation failed:', err.message);
+  }
+}
+
+async function ensureCategories() {
+  try {
+    const count = await Category.countDocuments();
+    if (count === 0) {
+      const defaultCategories = [
+        'Gold Jewellery', 'Diamond Jewellery', 'Silver Jewellery', 'Bridal Jewellery',
+        'Rings', 'Earrings', 'Necklaces', 'Bangles', 'Pendants'
+      ];
+      await Category.insertMany(defaultCategories.map(name => ({
+        name,
+        slug: name.toLowerCase().replace(/\s+/g, '-'),
+        description: `Explore our ${name.toLowerCase()} collection.`
+      })));
+      console.log(`Default categories created: ${defaultCategories.length}`);
+    }
+  } catch (err) {
+    console.error('Auto-category creation failed:', err.message);
   }
 }
 app.disable('x-powered-by');
@@ -64,6 +85,7 @@ export { app };
 if (process.argv[1]?.endsWith('server.js')) {
   connectDatabase().then(async () => {
     await ensureAdmin();
+    await ensureCategories();
     app.listen(process.env.PORT || 5000, () => {
       console.log(`Royal Jewellers API running on port ${process.env.PORT || 5000}`);
     });
