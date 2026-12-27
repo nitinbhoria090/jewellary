@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, Search, ShoppingBag, X } from 'lucide-react';
 import api from '../services/api';
+import AIAssistant from './AIAssistant';
 
 export default function Layout() {
   const [open, setOpen] = useState(false);
@@ -50,6 +51,7 @@ export default function Layout() {
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Royal Jewellers</span><span>Demonstration catalogue</span></div>
       </footer>
+      <AIAssistant />
     </div>
   );
 }
